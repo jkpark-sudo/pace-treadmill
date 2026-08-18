@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>페이스 → 트레드밀 속도 변환기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12151A;
+    --surface: #1B2028;
+    --surface-2: #232A34;
+    --track-red: #E8483C;
+    --led: #FF7A3D;
+    --led-dim: rgba(255,122,61,0.28);
+    --text: #EDEEF1;
+    --text-mute: #8B93A1;
+    --line: #2C333E;
+    --good: #3DDC97;
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Manrope', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap{
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 36px 20px 60px;
+  }
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color: var(--track-red);
+    margin-bottom:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:18px; height:2px;
+    background: var(--track-red);
+    display:inline-block;
+  }
+  h1{
+    font-size: 28px;
+    font-weight:800;
+    letter-spacing:-0.01em;
+    margin:0 0 6px;
+  }
+  .sub{
+    color: var(--text-mute);
+    font-size:14.5px;
+    margin:0 0 28px;
+    line-height:1.5;
+  }
+
+  /* Console / display */
+  .console{
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:26px 24px 22px;
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 20px 40px -24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .console::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0; height:3px;
+    background: linear-gradient(90deg, var(--track-red), transparent 60%);
+    opacity:0.7;
+  }
+  .console-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color: var(--text-mute);
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .mode-toggle{
+    display:flex;
+    gap:6px;
+  }
+  .mode-toggle button{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    background:transparent;
+    border:1px solid var(--line);
+    color: var(--text-mute);
+    padding:4px 9px;
+    border-radius:6px;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .mode-toggle button.active{
+    color: var(--led);
+    border-color: var(--led-dim);
+    background: rgba(255,122,61,0.08);
+  }
+
+  .readout-row{
+    display:flex;
+    gap:18px;
+    align-items:stretch;
+    flex-wrap:wrap;
+  }
+  .readout{
+    flex:1;
+    min-width:210px;
+    background: #0E1116;
+    border-radius:12px;
+    padding:16px 18px;
+    border: 1px solid #262d38;
+    position:relative;
+  }
+  .readout .k{
+    font-size:11px;
+    color: var(--text-mute);
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    margin-bottom:6px;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .readout .v{
+    font-family:'JetBrains Mono', monospace;
+    font-size:40px;
+    font-weight:700;
+    color: var(--led);
+    text-shadow: 0 0 18px var(--led-dim);
+    line-height:1;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .readout .v span.unit{
+    font-size:14px;
+    color: var(--text-mute);
+    text-shadow:none;
+    font-weight:500;
+  }
+  .readout.secondary .v{
+    color: var(--text);
+    font-size:26px;
+    text-shadow:none;
+  }
+
+  /* Inputs */
+  .input-card{
+    margin-top:20px;
+    background: var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 22px;
+  }
+  .input-card h2{
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:0.04em;
+    color: var(--text-mute);
+    text-transform:uppercase;
+    margin:0 0 14px;
+  }
+  .field-row{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .pace-inputs{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:#0E1116;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:8px 12px;
+  }
+  .pace-inputs input{
+    width:52px;
+    background:transparent;
+    border:none;
+    outline:none;
+    color: var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size:22px;
+    font-weight:600;
+    text-align:center;
+  }
+  .pace-inputs span.colon{
+    font-family:'JetBrains Mono', monospace;
+    font-size:22px;
+    color: var(--text-mute);
+  }
+  .pace-inputs .unit-label{
+    font-size:12px;
+    color: var(--text-mute);
+    margin-left:6px;
+    font-family:'Manrope', sans-serif;
+  }
+  .divider-word{
+    color: var(--text-mute);
+    font-size:13px;
+  }
+  .speed-input{
+    background:#0E1116;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:8px 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .speed-input input{
+    width:80px;
+    background:transparent;
+    border:none;
+    outline:none;
+    color: var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size:22px;
+    font-weight:600;
+    text-align:right;
+  }
+  .speed-input .unit-label{
+    font-size:12px;
+    color: var(--text-mute);
+  }
+
+  /* Table */
+  .table-card{
+    margin-top:20px;
+    background: var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 22px 8px;
+  }
+  .table-card h2{
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:0.04em;
+    color: var(--text-mute);
+    text-transform:uppercase;
+    margin:0 0 12px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+  }
+  th{
+    text-align:left;
+    color: var(--text-mute);
+    font-weight:500;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:8px 6px;
+    border-bottom:1px solid var(--line);
+  }
+  td{
+    padding:9px 6px;
+    border-bottom:1px solid #20262f;
+    color: var(--text);
+  }
+  tr.highlight td{
+    color: var(--led);
+    background: rgba(255,122,61,0.06);
+  }
+  tr.highlight td:first-child{
+    box-shadow: inset 3px 0 0 var(--track-red);
+  }
+
+  footer.note{
+    margin-top:18px;
+    font-size:12px;
+    color: var(--text-mute);
+    line-height:1.6;
+  }
+
+  @media (max-width: 480px){
+    .readout .v{ font-size:32px; }
+    h1{ font-size:23px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Pace / Treadmill</div>
+  <h1>페이스 → 트레드밀 속도 변환기</h1>
+  <p class="sub">러닝 페이스를 입력하면 트레드밀에 세팅할 속도(km/h · mph)로 바꿔드려요. 반대로 속도를 입력해 페이스를 확인할 수도 있습니다.</p>
+
+  <div class="console">
+    <div class="console-label">
+      <span id="modeLabel">PACE → SPEED</span>
+      <div class="mode-toggle">
+        <button id="btnPaceMode" class="active">페이스 입력</button>
+        <button id="btnSpeedMode">속도 입력</button>
+      </div>
+    </div>
+
+    <div class="readout-row">
+      <div class="readout">
+        <div class="k">Treadmill Speed</div>
+        <div class="v"><span id="kmhOut">10.0</span><span class="unit">km/h</span></div>
+      </div>
+      <div class="readout secondary">
+        <div class="k">Mph</div>
+        <div class="v"><span id="mphOut">6.2</span><span class="unit">mph</span></div>
+      </div>
+      <div class="readout secondary">
+        <div class="k" id="paceOutLabel">Pace / km</div>
+        <div class="v"><span id="paceOut">6:00</span><span class="unit" id="paceOutUnit">/km</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-card" id="paceInputCard">
+    <h2>페이스 입력</h2>
+    <div class="field-row">
+      <div class="pace-inputs">
+        <input type="number" id="paceMin" value="6" min="0" max="59">
+        <span class="colon">:</span>
+        <input type="number" id="paceSec" value="0" min="0" max="59">
+        <span class="unit-label" id="paceUnitLabel">분:초 / km</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-card" id="speedInputCard" style="display:none;">
+    <h2>속도 입력</h2>
+    <div class="field-row">
+      <div class="speed-input">
+        <input type="number" id="speedVal" value="10" step="0.1" min="0">
+        <span class="unit-label">km/h</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h2>페이스 · 속도 빠른 참조표</h2>
+    <table>
+      <thead>
+        <tr><th>페이스 /km</th><th>km/h</th><th>mph</th><th>페이스 /mile</th></tr>
+      </thead>
+      <tbody id="refTable"></tbody>
+    </table>
+  </div>
+
+  <footer class="note">
+    대부분의 트레드밀은 0.1 km/h(또는 0.1 mph) 단위로 세팅됩니다. 표시된 값은 이론상 정확한 변환값이며, 실제 세팅 시 가장 가까운 단위로 조정하세요.
+  </footer>
+</div>
+
+<script>
+  const paceMin = document.getElementById('paceMin');
+  const paceSec = document.getElementById('paceSec');
+  const speedVal = document.getElementById('speedVal');
+  const kmhOut = document.getElementById('kmhOut');
+  const mphOut = document.getElementById('mphOut');
+  const paceOut = document.getElementById('paceOut');
+  const paceOutLabel = document.getElementById('paceOutLabel');
+  const paceOutUnit = document.getElementById('paceOutUnit');
+  const paceUnitLabel = document.getElementById('paceUnitLabel');
+  const modeLabel = document.getElementById('modeLabel');
+
+  const btnPaceMode = document.getElementById('btnPaceMode');
+  const btnSpeedMode = document.getElementById('btnSpeedMode');
+  const paceInputCard = document.getElementById('paceInputCard');
+  const speedInputCard = document.getElementById('speedInputCard');
+  const MI = 1.609344;
+  let mode = 'pace'; // 'pace' or 'speed'
+  const paceUnit = 'km'; // pace input is always per km
+
+  function fmtPace(totalMinutes){
+    if(!isFinite(totalMinutes) || totalMinutes <= 0) return '--:--';
+    let m = Math.floor(totalMinutes);
+    let s = Math.round((totalMinutes - m) * 60);
+    if(s === 60){ s = 0; m += 1; }
+    return m + ':' + String(s).padStart(2,'0');
+  }
+
+  function render(){
+    let kmh;
+    if(mode === 'pace'){
+      const min = parseFloat(paceMin.value) || 0;
+      const sec = parseFloat(paceSec.value) || 0;
+      const paceMinutes = min + sec/60;
+      if(paceMinutes <= 0){ kmh = 0; }
+      else {
+        const distanceKm = paceUnit === 'km' ? 1 : MI;
+        kmh = distanceKm / (paceMinutes/60);
+      }
+    } else {
+      kmh = parseFloat(speedVal.value) || 0;
+    }
+
+    const mph = kmh / MI;
+    kmhOut.textContent = kmh > 0 ? kmh.toFixed(1) : '0.0';
+    mphOut.textContent = mph > 0 ? mph.toFixed(1) : '0.0';
+
+    const paceKmMinutes = kmh > 0 ? 60/kmh : Infinity;
+    const paceMiMinutes = kmh > 0 ? 60/mph : Infinity;
+
+    if(mode === 'pace'){
+      // show the *other* pace unit + reinforce speed
+      if(paceUnit === 'km'){
+        paceOutLabel.textContent = 'Pace / mile';
+        paceOutUnit.textContent = '/mi';
+        paceOut.textContent = fmtPace(paceMiMinutes);
+      } else {
+        paceOutLabel.textContent = 'Pace / km';
+        paceOutUnit.textContent = '/km';
+        paceOut.textContent = fmtPace(paceKmMinutes);
+      }
+    } else {
+      paceOutLabel.textContent = 'Pace / km';
+      paceOutUnit.textContent = '/km';
+      paceOut.textContent = fmtPace(paceKmMinutes);
+    }
+
+    highlightTable(kmh);
+  }
+
+  function buildTable(){
+    const tbody = document.getElementById('refTable');
+    tbody.innerHTML = '';
+    // pace per km from 3:00 to 8:00 in 15s steps
+    for(let totalSec = 180; totalSec <= 480; totalSec += 15){
+      const min = Math.floor(totalSec/60);
+      const sec = totalSec % 60;
+      const paceKmMin = totalSec/60;
+      const kmh = 60/paceKmMin;
+      const mph = kmh/MI;
+      const paceMiMin = 60/mph;
+      const tr = document.createElement('tr');
+      tr.dataset.kmh = kmh.toFixed(2);
+      tr.innerHTML = `<td>${min}:${String(sec).padStart(2,'0')}</td><td>${kmh.toFixed(1)}</td><td>${mph.toFixed(1)}</td><td>${fmtPace(paceMiMin)}</td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function highlightTable(kmh){
+    const rows = document.querySelectorAll('#refTable tr');
+    let closest = null, closestDiff = Infinity;
+    rows.forEach(r => {
+      r.classList.remove('highlight');
+      const diff = Math.abs(parseFloat(r.dataset.kmh) - kmh);
+      if(diff < closestDiff){ closestDiff = diff; closest = r; }
+    });
+    if(closest && kmh > 0) closest.classList.add('highlight');
+  }
+
+  btnPaceMode.addEventListener('click', () => {
+    mode = 'pace';
+    btnPaceMode.classList.add('active');
+    btnSpeedMode.classList.remove('active');
+    paceInputCard.style.display = '';
+    speedInputCard.style.display = 'none';
+    modeLabel.textContent = 'PACE → SPEED';
+    render();
+  });
+
+  btnSpeedMode.addEventListener('click', () => {
+    mode = 'speed';
+    btnSpeedMode.classList.add('active');
+    btnPaceMode.classList.remove('active');
+    speedInputCard.style.display = '';
+    paceInputCard.style.display = 'none';
+    modeLabel.textContent = 'SPEED → PACE';
+    render();
+  });
+
+  [paceMin, paceSec, speedVal].forEach(el => el.addEventListener('input', render));
+
+  buildTable();
+  render();
+</script>
+</body>
+</html>
